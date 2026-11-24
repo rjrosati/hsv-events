@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HSV Weekend</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bitter:wght@500;700;800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Same field-guide look as dashboard.html. Each day is a row of up to three columns (morning, afternoon,
+   evening), headed by that stretch's forecast; they stack on phones. */
+:root {
+  --bg: #eef0ea; --panel: #f8f9f5; --ink: #1d2721; --muted: #5b6760; --line: #d3d8cf;
+  --accent: #2e6a4c; --accent-ink: #f4f7f2; --good: #1f7a4d; --warn: #9a5b12; --bad: #b8322f;
+  --display: "Bitter", Rockwell, "Roboto Slab", Georgia, serif;
+  --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #141a17; --panel: #1b231f; --ink: #e3e8e2; --muted: #9aa69f; --line: #2c3731;
+  --accent: #6fbf94; --accent-ink: #0f1512; --good: #6fcf98; --warn: #e0a556; --bad: #ef6f69;
+  color-scheme: dark;
+} }
+* { box-sizing: border-box; }
+html { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 var(--body); }
+a { color: inherit; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 20px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 8px 24px;
+  border-bottom: 3px solid var(--ink); padding-bottom: 12px; }
+h1 { font: 800 clamp(1.9rem, 5vw, 2.8rem)/1 var(--display); margin: 0; letter-spacing: -0.01em; }
+.back { display: block; font: 500 0.8rem/1.4 var(--mono); color: var(--muted); margin-bottom: 6px; }
+.meta { font: 0.8rem/1.5 var(--mono); color: var(--muted); }
+.alert { border: 1px solid var(--bad); border-radius: 4px; padding: 8px 12px; margin-top: 14px; }
+.alert b { color: var(--bad); }
+.day { margin-top: 32px; }
+.day > h2 { font: 700 1.5rem/1.2 var(--display); margin: 0; }
+.day > h2 span { font: 400 0.85rem var(--mono); color: var(--muted); margin-left: 8px; }
+.cols { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 20px 28px; margin-top: 12px; }
+.sky { border-top: 3px solid var(--c); padding-top: 8px; }
+.sky h3 { font: 700 1.02rem/1.2 var(--display); margin: 0; }
+.sky div { font: 0.8rem/1.5 var(--mono); color: var(--muted); }
+.good { --c: var(--good); } .iffy { --c: var(--warn); } .bad { --c: var(--bad); } .none { --c: var(--line); }
+.sky b { font-weight: 500; color: var(--ink); } .sky i { font-style: normal; color: var(--c); }
+.item { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.item:last-child { border-bottom: 0; }
+.item a { font-weight: 700; text-decoration: none; }
+.item a:hover { text-decoration: underline; }
+.item .sub { font-size: 0.88rem; color: var(--muted); overflow-wrap: anywhere; }
+.item .warn { font-size: 0.88rem; color: var(--warn); }
+.pick { display: inline-block; font: 500 0.72rem/1.5 var(--mono); background: var(--accent); color: var(--accent-ink); border-radius: 3px; padding: 1px 7px; margin-bottom: 3px; }
+.ideas { margin-top: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px 16px 4px; }
+.ideas h3 { font: 700 1.02rem/1.2 var(--display); margin: 0; }
+.ideas .cols { margin-top: 0; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0 28px; }
+.ideas .item { border-bottom: 0; }
+.empty { color: var(--muted); font-size: 0.92rem; padding: 10px 0; }
+footer { margin-top: 36px; border-top: 1px solid var(--line); padding-top: 12px; color: var(--muted); font-size: 0.88rem; max-width: 72ch; }
+@media (max-width: 760px) { .day > .cols { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><a class="back" href="./">← HSV Outings</a><h1>This weekend</h1></div>
+    <div class="meta" id="meta"></div>
+  </header>
+  <div id="alerts"></div>
+  <main id="days"></main>
+  <footer>
+    Picks are your usual event scores, moved up or down by the Huntsville forecast for the hours each outdoor event runs.
+    Conditions at a day trip can differ. Before paddling, check the <a href="rivers.html">level and notes</a>, and dress for the water temperature rather than the air.
+    Forecast: <a href="https://forecast.weather.gov/MapClick.php?lat=34.73&amp;lon=-86.586" target="_blank" rel="noopener">National Weather Service</a>.
+  </footer>
+</div>
+<script>
+const DATA = {"generated": "2027-01-02T10:03:21.970037-06:00", "forecast": "2027-01-02T10:03:21.968733-06:00", "alerts": [], "days": [{"date": "2027-01-02", "holiday": false, "parts": [{"name": "Morning", "level": "good", "why": "dry", "lo": 53, "hi": 55, "rain": 18, "items": [{"kind": "event", "title": "Saturday Coffee Social at Just Love Coffee Cafe Huntsville", "url": "https://www.meetup.com/thenafa/events/317811632/", "start": "2027-01-02T10:30:00-06:00", "end": null, "where": "Just Love Coffee Cafe \u00b7 Huntsville", "cost": "free", "day_trip": false, "outdoor": false, "weather": "", "score": 28.0, "recurring": false}, {"kind": "event", "title": "Jam Survival Skills Workshop", "url": "https://lowemill.art/event/jam-survival-skills-workshop/", "start": "2027-01-02T11:30:00-06:00", "end": "2027-01-02T12:30:00-06:00", "where": "Huntsville Traditional Music Association | Studio 1038", "cost": "", "day_trip": false, "outdoor": false, "weather": "", "score": 23.4, "recurring": false}], "more": 0}, {"name": "Afternoon", "level": "good", "why": "dry", "lo": 58, "hi": 60, "rain": 10, "items": [{"kind": "event", "title": "Inauguration Ceremony of Fulton County Commission Chair Mo Ivory", "url": "https://www.eventbrite.com/e/inauguration-ceremony-of-fulton-county-commission-chair-mo-ivory-tickets-2005810701804", "start": "2027-01-02T12:00:00-06:00", "end": "2027-01-02T13:00:00-06:00", "where": "Fulton County Government Center, Assembly Hall \u00b7 Atlanta, GA", "cost": "free", "day_trip": true, "outdoor": false, "weather": "", "score": 47.0, "recurring": false}, {"kind": "event", "title": "HUBS Bike Co-op Open Workshop (volunteer)", "url": "https://huntsvilleurbanbikeshare.com/", "start": "2027-01-02T12:30:00-06:00", "end": "2027-01-02T16:30:00-06:00", "where": "Huntsville Urban Bike Share Co-op, Brahan Ave \u00b7 Huntsville", "cost": "free", "day_trip": false, "outdoor": false, "weather": "", "score": 106.2, "recurring": true}, {"kind": "event", "title": "I got my first 3D Printer... Now What?", "url": "https://events.gigaparts.com/events/gigapartshuntsville/2565781", "start": "2027-01-02T13:00:00-06:00", "end": "2027-01-02T14:15:00-06:00", "where": "GigaParts Sony Creative Lounge, 6227 University Dr NW \u00b7 Huntsville", "cost": "free", "day_trip": false, "outdoor": false, "weather": "", "score": 69.2, "recurring": false}, {"kind": "event", "title": "Weekly Brewery Tour At STA\ud83c\udf7b", "url": "https://calendar.time.ly/fuwat0y5/event/76795459/20260103143000", "start": "2027-01-02T14:30:00-06:00", "end": "2027-01-02T23:59:59-06:00", "where": "Straight To Ale Brewing, 2610 Clinton Avenue NW \u00b7 Huntsville", "cost": "free", "day_trip": false, "outdoor": false, "weather": "", "score": 61.6, "recurring": false}], "more": 1}, {"name": "Evening", "level": "good", "why": "dry", "lo": 50, "hi": 57, "rain": 1, "items": [{"kind": "event", "title": "Dinner at Ettas Tavern", "url": "https://www.meetup.com/hsvdinnersmoviesandmore/events/317998644/", "start": "2027-01-02T18:00:00-06:00", "end": null, "where": "Etta's Tavern \u00b7 Huntsville", "cost": "free", "day_trip": false, "outdoor": false, "weather": "", "score": 53.2, "recurring": false}, {"kind": "event", "title": "Josh and Newt Take Over!", "url": "https://www.tiptophsv.com/event-details/josh-and-newt-take-over", "start": "2027-01-02T19:00:00-06:00", "end": "2027-01-02T22:00:00-06:00", "where": "Tip Top Cafe, 125 Maple Ave NW \u00b7 Huntsville", "cost": "", "day_trip": false, "outdoor": false, "weather": "", "score": 27.8, "recurring": false}, {"kind": "event", "title": "Rocket City Blues Society Jam Session", "url": "https://www.meetup.com/huntsville-jazz-meetup-group/events/317817894/", "start": "2027-01-02T20:00:00-06:00", "end": null, "where": "Copper Top Bar & Grill \u00b7 Huntsville", "cost": "free", "day_trip": false, "outdoor": false, "weather": "", "score": 38.0, "recurring": false}, {"kind": "event", "title": "THE FIRST IMPRESSION", "url": "https://www.eventbrite.com/e/the-first-impression-tickets-2008362340825", "start": "2027-01-02T20:00:00-06:00", "end": "2027-01-03T02:00:00-06:00", "where": "1204 Posey St NW \u00b7 Huntsville", "cost": "free", "day_trip": false, "outdoor": false, "weather": "", "score": 28.0, "recurring": false}], "more": 1}], "ideas": [{"kind": "paddle", "title": "Flint River", "url": "rivers.html", "class": "I", "where": "Hwy 72 to Little Cove Rd, about 3 hours (other floats run from Ryland Pike down to Ditto Landing)", "away": 8, "note": "forecast to be in range", "outdoor": true, "weather": "", "score": 80.6, "top": true}, {"kind": "paddle", "title": "Duck River", "url": "rivers.html", "class": "I", "where": "Columbia area", "away": 66, "note": "forecast to be low but passable", "outdoor": true, "weather": "", "score": 48.2}, {"kind": "hike", "title": "Alum Cave, Ranger, Three Sisters & Talus loop", "url": "https://www.alltrails.com/trail/us/alabama/alum-cave-ranger-three-sisters-talus-connector-and-talus", "note": "Near Carson", "outdoor": true, "weather": "", "score": 53}], "best_time": ""}, {"date": "2027-01-03", "holiday": false, "parts": [{"name": "Morning", "level": "good", "why": "dry", "lo": 47, "hi": 54, "rain": 0, "items": [{"kind": "event", "title": "Sunday Breakfast Ride", "url": "https://springcity.org/content.aspx?page_id=4091&club_id=515233&item_id=2221375&event_date_id=507093", "start": "2027-01-03T08:30:00-06:00", "end": "2027-01-03T12:00:00-06:00", "where": "", "cost": "free", "day_trip": false, "outdoor": true, "weather": "", "score": 100.8, "recurring": false, "top": true}, {"kind": "event", "title": "Wade Mountain 5-7 Mile Hike", "url": "https://www.meetup.com/huntsville-outdoor-lovers-meetup-group/events/317849912/", "start": "2027-01-03T09:45:00-06:00", "end": null, "where": "Wade Mountain Preserve (close to Toyota Plant) \u00b7 Huntsville", "cost": "free", "day_trip": false, "outdoor": true, "weather": "", "score": 70.4, "recurring": false}, {"kind": "event", "title": "Sunday Coffee in Madison", "url": "https://www.meetup.com/thenafa/events/317339155/", "start": "2027-01-03T10:00:00-06:00", "end": null, "where": "Bruegger's Bagel Bakery \u00b7 Madison", "cost": "free", "day_trip": false, "outdoor": false, "weather": "", "score": 30.0, "recurring": false}, {"kind": "event", "title": "Makers Local 256: Shop Clean", "url": "https://256.makerslocal.org/events/", "start": "2027-01-03T10:30:00-06:00", "end": "2027-01-03T12:30:00-06:00", "where": "414 Stevens Ave Huntsville, AL \u00b7 Huntsville", "cost": "free", "day_trip": false, "outdoor": false, "weather": "", "score": 98.8, "recurring": false}], "more": 1}, {"name": "Afternoon", "level": "good", "why": "dry", "lo": 55, "hi": 58, "rain": 0, "items": [{"kind": "event", "title": "Lectio Divina (Sacred Reading)", "url": "https://www.meetup.com/conscious-living-special-classes-and-events/events/318007778/", "start": "2027-01-03T12:30:00-06:00", "end": null, "where": "1328 Governors Drive Southeast \u00b7 Huntsville", "cost": "free", "day_trip": false, "outdoor": false, "weather": "", "score": 42.0, "recurring": false}, {"kind": "event", "title": "Hike at Monte Sano Nature Preserve Cleermont Trailhead", "url": "https://landtrustnal.org/event/hike-at-monte-sano-nature-preserve-cleermont-trailhead/", "start": "2027-01-03T13:00:00-06:00", "end": "2027-01-03T14:30:00-06:00", "where": "Monte Sano Nature Preserve (Cleermont Trailhead) \u00b7 Huntsville", "cost": "free", "day_trip": false, "outdoor": true, "weather": "", "score": 80.4, "recurring": false}, {"kind": "event", "title": "Board Games Publix Supermarket", "url": "https://www.meetup.com/northalabamaboardgamers/events/317826632/", "start": "2027-01-03T13:00:00-06:00", "end": null, "where": "Publix Supermarket \u00b7 Huntsville", "cost": "free", "day_trip": false, "outdoor": false, "weather": "", "score": 52.4, "recurring": false}, {"kind": "event", "title": "Easy walk #1 on Indian Creek Greenway Park", "url": "https://www.meetup.com/huntsville-outdoor-club-south/events/317644124/", "start": "2027-01-03T15:00:00-06:00", "end": null, "where": "Indian Creek Greenway Park \u00b7 Madison", "cost": "free", "day_trip": false, "outdoor": true, "weather": "", "score": 50.4, "recurring": false}], "more": 3}, {"name": "Evening", "level": "good", "why": "dry", "lo": 48, "hi": 56, "rain": 0, "items": [{"kind": "event", "title": "Monday Mania Comedy Open Mic", "url": "https://calendar.time.ly/fuwat0y5/event/78447120/20260104193000", "start": "2027-01-03T19:30:00-06:00", "end": "2027-01-03T23:59:59-06:00", "where": "Maggie Meyers Irish Pub, 1009 Henderson Rd NW \u00b7 Huntsville", "cost": "", "day_trip": false, "outdoor": false, "weather": "", "score": 29.0, "recurring": false}, {"kind": "event", "title": "Sunday Night Blues Jam at Voodoo Lounge Bar and Grill in Huntsville Alabama", "url": "https://www.meetup.com/huntsville-jazz-meetup-group/events/317831643/", "start": "2027-01-03T21:30:00-06:00", "end": null, "where": "Voodoo Lounge Bar & Grill \u00b7 Huntsville", "cost": "free", "day_trip": false, "outdoor": false, "weather": "", "score": 40.0, "recurring": false}, {"kind": "event", "title": "BLUES jam", "url": "https://www.voodooloungehsv.com/calendar", "start": "2027-01-03T21:30:00-06:00", "end": "2027-01-04T01:30:00-06:00", "where": "Voodoo Lounge, 110 Southside Square \u00b7 Huntsville", "cost": "", "day_trip": false, "outdoor": false, "weather": "", "score": 23.0, "recurring": false}], "more": 0}], "ideas": [{"kind": "paddle", "title": "Flint River", "url": "rivers.html", "class": "I", "where": "Hwy 72 to Little Cove Rd, about 3 hours (other floats run from Ryland Pike down to Ditto Landing)", "away": 8, "note": "forecast to be in range", "outdoor": true, "weather": "", "score": 80.6}, {"kind": "hike", "title": "Lost Sink Trail \u2014 Keel Mountain Reserve", "url": "https://www.alltrails.com/trail/us/alabama/lost-sink-trail-keel-mountain-reserve", "note": "Favorite sinkhole", "outdoor": true, "weather": "", "score": 53}], "best_time": ""}]};
+const ICON = {good: "●", iffy: "◐", bad: "▲"};
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const tz = "America/Chicago";
+const clock = iso => new Date(iso).toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit", timeZone: tz}).replace(":00", "").replace(" ", "").toLowerCase();
+const stamp = iso => new Date(iso).toLocaleString("en-US", {weekday: "short", hour: "numeric", minute: "2-digit", timeZone: tz});
+
+function item(i) {
+  const ext = i.kind === "paddle" ? "" : ` target="_blank" rel="noopener"`;
+  const label = i.kind === "paddle" ? `Paddle: ${i.title}` : i.kind === "hike" ? `Hike: ${i.title}` : i.title;
+  const sub = i.kind === "paddle" ? [`class ${i.class}`, `${i.away} miles away`, i.note]
+    : i.kind === "hike" ? [i.note]
+    : [clock(i.start) + (i.end && new Date(i.end) - new Date(i.start) < 864e5 ? `–${clock(i.end)}` : ""), i.where, i.cost, i.day_trip && "day trip"];
+  return `<div class="item">${i.top ? `<span class="pick">★ Top pick</span><br>` : ""}<a href="${esc(i.url)}"${ext}>${esc(label)}</a>
+    <div class="sub">${esc(sub.filter(Boolean).join(" · "))}</div>
+    ${i.weather ? `<div class="warn">${esc(i.weather[0].toUpperCase() + i.weather.slice(1))}</div>` : ""}</div>`;
+}
+
+function part(p) {
+  const sky = p.level ? `<b>${p.lo === p.hi ? p.hi : `${p.lo}–${p.hi}`}°F</b> · ${p.rain}% rain · <i>${ICON[p.level]} ${esc(p.why)}</i>` : esc(p.why);
+  return `<section><div class="sky ${p.level || "none"}"><h3>${p.name}</h3><div>${sky}</div></div>
+    ${p.items.map(item).join("") || `<div class="empty">Nothing scheduled that scores well.</div>`}
+    ${p.more ? `<div class="empty"><a href="./">${p.more} more on the dashboard</a></div>` : ""}</section>`;
+}
+
+$("#days").innerHTML = DATA.days.map(d => {
+  const day = new Date(d.date + "T12:00:00Z");
+  return `<section class="day"><h2>${day.toLocaleDateString("en-US", {weekday: "long", timeZone: "UTC"})}<span>${day.toLocaleDateString("en-US", {month: "short", day: "numeric", timeZone: "UTC"})}${d.holiday ? " · holiday, so check that regular events are on" : ""}</span></h2>
+    <div class="cols" style="--n:${d.parts.length}">${d.parts.map(part).join("")}</div>
+    ${d.ideas.length ? `<div class="ideas"><h3>On your own${d.best_time ? `, best in the ${d.best_time}` : ""}</h3><div class="cols">${d.ideas.map(item).join("")}</div></div>` : ""}
+  </section>`;
+}).join("");
+$("#alerts").innerHTML = DATA.alerts.map(a => `<div class="alert"><b>${esc(a.event)}</b> ${esc(a.headline)}</div>`).join("");
+$("#meta").innerHTML = DATA.forecast ? `forecast checked ${esc(stamp(DATA.forecast))}` : "no current forecast, so picks ignore weather";
+</script>
+</body>
+</html>
